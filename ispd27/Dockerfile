@@ -22,7 +22,7 @@ COPY --from=ghcr.io/wushfeng/devcontainer-kepler-formal:latest /opt/kepler-forma
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        libqt6gui6 clangd && \
+        libqt6gui6 clangd clang-format && \
     rm -rf /var/lib/apt/lists/*
 
 RUN curl -fsSL -o /tmp/openroad.tar.gz \
