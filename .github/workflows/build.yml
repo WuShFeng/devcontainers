@@ -1,0 +1,134 @@
+name: Build devcontainers
+
+# common 是 ispd27/ysyx 的基础镜像，三者放在一条流水线里：
+# 只重建变化的镜像；common 变化时，依赖它的 ispd27/ysyx 一并重建。
+on:
+  schedule:
+    - cron: '0 9 * * 0'
+  push:
+    branches: [main]
+    paths:
+      - common/**
+      - ispd27/**
+      - ysyx/**
+      - .github/workflows/build.yml
+      - .github/actions/build-image/**
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+    paths:
+      - common/**
+      - ispd27/**
+      - ysyx/**
+      - .github/workflows/build.yml
+      - .github/actions/build-image/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write
+
+concurrency:
+  group: build-devcontainers-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      common: ${{ steps.diff.outputs.common }}
+      ispd27: ${{ steps.diff.outputs.ispd27 }}
+      ysyx: ${{ steps.diff.outputs.ysyx }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed images
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          files="common/ ispd27/ ysyx/"  # schedule / dispatch / tag：全量重建
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only "$PR_BASE" "$GITHUB_SHA" 2>/dev/null) || files="common/ ispd27/ ysyx/"
+          elif [ "$EVENT" = push ] && [[ "$REF" != refs/tags/* ]] &&
+               [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$BEFORE" =~ ^0+$ ]]; then
+            files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" 2>/dev/null) || files="common/ ispd27/ ysyx/"
+          fi
+          common=false ispd27=false ysyx=false
+          grep -q '^common/' <<<"$files" && { common=true; ispd27=true; ysyx=true; }
+          grep -q '^ispd27/' <<<"$files" && ispd27=true
+          grep -q '^ysyx/' <<<"$files" && ysyx=true
+          printf 'common=%s\nispd27=%s\nysyx=%s\n' "$common" "$ispd27" "$ysyx" >> "$GITHUB_OUTPUT"
+
+  common:
+    needs: changes
+    if: needs.changes.outputs.common == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/build-image
+        with:
+          image: devcontainer-common
+          context: common
+          tags: type=raw,value=latest
+
+  # ispd27 的 base 先构建并推送，variants 复用它的缓存
+  ispd27:
+    needs: [changes, common]
+    if: |
+      always() && needs.changes.outputs.ispd27 == 'true' &&
+      (needs.common.result == 'success' || needs.common.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/build-image
+        with:
+          image: devcontainer-ispd27
+          context: ispd27
+          target: ispd27
+          tags: type=raw,value=base
+          cache-from: type=gha,scope=ispd27-base
+          cache-to: type=gha,mode=max,scope=ispd27-base
+
+  ispd27-variants:
+    needs: ispd27
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [xpu, cuda]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/build-image
+        with:
+          image: devcontainer-ispd27
+          context: ispd27
+          target: ${{ matrix.target }}
+          tags: type=raw,value=${{ matrix.target }}
+          cache-from: |
+            type=gha,scope=ispd27-base
+            type=gha,scope=ispd27-${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=ispd27-${{ matrix.target }}
+
+  ysyx:
+    needs: [changes, common]
+    if: |
+      always() && needs.changes.outputs.ysyx == 'true' &&
+      (needs.common.result == 'success' || needs.common.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/build-image
+        with:
+          image: devcontainer-ysyx
+          context: ysyx
+          target: ysyx
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
