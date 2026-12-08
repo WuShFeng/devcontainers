@@ -78,8 +78,8 @@ jobs:
           context: common
           tags: type=raw,value=latest
 
-  # ispd27 的 base 先构建并推送，variants 复用它的缓存
-  ispd27:
+  # ispd27 产出三个镜像：base / xpu / cuda；xpu 和 cuda 并行构建
+  ispd27-base:
     needs: [changes, common]
     if: |
       always() && needs.changes.outputs.ispd27 == 'true' &&
@@ -96,12 +96,8 @@ jobs:
           cache-from: type=gha,scope=ispd27-base
           cache-to: type=gha,mode=max,scope=ispd27-base
 
-  ispd27-variants:
-    needs: ispd27
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [xpu, cuda]
+  ispd27-xpu:
+    needs: ispd27-base
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -109,12 +105,28 @@ jobs:
         with:
           image: devcontainer-ispd27
           context: ispd27
-          target: ${{ matrix.target }}
-          tags: type=raw,value=${{ matrix.target }}
+          target: xpu
+          tags: type=raw,value=xpu
           cache-from: |
             type=gha,scope=ispd27-base
-            type=gha,scope=ispd27-${{ matrix.target }}
-          cache-to: type=gha,mode=max,scope=ispd27-${{ matrix.target }}
+            type=gha,scope=ispd27-xpu
+          cache-to: type=gha,mode=max,scope=ispd27-xpu
+
+  ispd27-cuda:
+    needs: ispd27-base
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/build-image
+        with:
+          image: devcontainer-ispd27
+          context: ispd27
+          target: cuda
+          tags: type=raw,value=cuda
+          cache-from: |
+            type=gha,scope=ispd27-base
+            type=gha,scope=ispd27-cuda
+          cache-to: type=gha,mode=max,scope=ispd27-cuda
 
   ysyx:
     needs: [changes, common]
