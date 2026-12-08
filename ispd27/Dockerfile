@@ -1,3 +1,5 @@
+FROM udxs/ispd27:v2 AS openroad-src
+
 FROM ghcr.io/wushfeng/devcontainer-common:latest AS ispd27-base
 
 ARG USERNAME=devuser
@@ -25,16 +27,13 @@ RUN apt-get update && \
         libqt6gui6 clangd clang-format && \
     rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL -o /tmp/openroad.tar.gz \
-        "https://github.com/WuShFeng/OpenROAD/releases/latest/download/openroad-master-linux-x86_64.tar.gz" && \
-    tar -xzf /tmp/openroad.tar.gz -C /opt && \
-    mv /opt/openroad/bin/openroad /usr/local/bin/openroad && \
-    rm -rf /opt/openroad /tmp/openroad.tar.gz
+COPY --from=openroad-src /install/OpenROAD/bin/openroad /usr/local/bin/openroad
+COPY --from=openroad-src /OpenROAD/bazel-bin/python/openroad/openroad-0.0.1-cp310-abi3-linux_x86_64.whl /tmp/openroad.whl
 
 RUN . /opt/miniconda3/etc/profile.d/conda.sh && \
     conda activate base && \
-    pip install --no-cache-dir --no-deps \
-        "https://github.com/WuShFeng/OpenROAD/releases/latest/download/openroad-0.0.1-cp310-abi3-linux_x86_64.whl" && \
+    pip install --no-cache-dir --no-deps /tmp/openroad.whl && \
+    rm -f /tmp/openroad.whl && \
     pip cache purge && \
     conda clean -afy
 
