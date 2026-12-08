@@ -11,7 +11,6 @@ RUN apt-get update \
         libsdl2-image-dev libsdl2-ttf-dev libsdl2-dev libncurses-dev libreadline-dev\
         clang clangd yosys openjdk-21-jdk-headless bash-completion xxd device-tree-compiler\
         gtkwave libunwind-dev liblzma-dev unzip gdb iverilog \
-        ccache \
         bison flex scons\
     && rm -rf /var/lib/apt/lists/*
 
