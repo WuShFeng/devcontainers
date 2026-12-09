@@ -35,6 +35,8 @@ RUN . /opt/miniconda3/etc/profile.d/conda.sh && \
     conda activate base && \
     pip install --no-cache-dir --no-deps \
         "https://github.com/WuShFeng/OpenROAD/releases/download/ispd27/openroad-0.0.1-cp310-abi3-linux_x86_64.whl" && \
+    SITE=$(python -c 'import site; print(site.getsitepackages()[0])') && \
+    echo python > "$SITE/openroad.pth" && \
     pip cache purge && \
     conda clean -afy
 
