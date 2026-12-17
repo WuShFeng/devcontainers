@@ -98,8 +98,8 @@ jobs:
           cache-from: type=gha,scope=common-26.04
           cache-to: type=gha,mode=max,scope=common-26.04
 
-  # ispd27 产出两个镜像：base / cuda；cuda 基于 base 构建
-  ispd27-base:
+  # ispd27 单一镜像（合并 base 与 cuda），发布 latest 和 cuda 两个标签
+  ispd27:
     needs: [changes, common-24-04]
     if: |
       always() && needs.changes.outputs.ispd27 == 'true' &&
@@ -111,27 +111,13 @@ jobs:
         with:
           image: devcontainer-ispd27
           context: ispd27
-          target: ispd27
-          tags: type=raw,value=base
-          cache-from: type=gha,scope=ispd27-base
-          cache-to: type=gha,mode=max,scope=ispd27-base
-
-  ispd27-cuda:
-    needs: ispd27-base
-    if: always() && needs['ispd27-base'].result == 'success'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/build-image
-        with:
-          image: devcontainer-ispd27
-          context: ispd27
-          target: cuda
-          tags: type=raw,value=cuda
+          tags: |
+            type=raw,value=latest
+            type=raw,value=cuda
           cache-from: |
             type=gha,scope=ispd27-base
-            type=gha,scope=ispd27-cuda
-          cache-to: type=gha,mode=max,scope=ispd27-cuda
+            type=gha,scope=ispd27
+          cache-to: type=gha,mode=max,scope=ispd27
 
   ysyx:
     needs: [changes, common-26-04]
