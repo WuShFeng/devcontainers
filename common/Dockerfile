@@ -10,11 +10,18 @@ SHELL ["/bin/bash", "-c"]
 
 RUN apt-get update && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-        autoconf bear build-essential ca-certificates ccache curl gh git less locales lsof nano openssh-client python-is-python3 sudo vim wget tmux && \
+        autoconf bear build-essential ca-certificates ccache cmake curl gh git less locales lsof nano openssh-client python-is-python3 sudo vim wget tmux && \
     for loc in ${LANG} ${EXTRA_LOCALES}; do \
         sed -i "/^# *${loc} /s/^# *//" /etc/locale.gen; \
     done && \
     locale-gen && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN wget -q -O /tmp/bazelisk.deb \
+        "https://github.com/bazelbuild/bazelisk/releases/latest/download/bazelisk-amd64.deb" && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends /tmp/bazelisk.deb && \
+    rm -f /tmp/bazelisk.deb && \
     rm -rf /var/lib/apt/lists/*
 
 ENV LANG=${LANG} LC_ALL=${LANG}
