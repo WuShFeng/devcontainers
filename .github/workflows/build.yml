@@ -12,7 +12,6 @@ on:
       - ispd27/**
       - ysyx/**
       - .github/workflows/build.yml
-      - .github/actions/build-image/**
     tags: ['v*.*.*']
   pull_request:
     branches: [main]
@@ -21,7 +20,6 @@ on:
       - ispd27/**
       - ysyx/**
       - .github/workflows/build.yml
-      - .github/actions/build-image/**
   workflow_dispatch:
 
 permissions:
@@ -69,34 +67,38 @@ jobs:
   common-24-04:
     needs: changes
     if: needs.changes.outputs.common == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/build-image
-        with:
-          image: devcontainer-common
-          context: common
-          build-args: UBUNTU_VERSION=24.04
-          tags: type=raw,value=24.04
-          cache-from: type=gha,scope=common-24.04
-          cache-to: type=gha,mode=max,scope=common-24.04
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    with:
+      output: image
+      push: ${{ github.event_name != 'pull_request' }}
+      context: common
+      build-args: UBUNTU_VERSION=24.04
+      meta-images: ghcr.io/${{ github.repository_owner }}/devcontainer-common
+      meta-tags: type=raw,value=24.04
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
   common-26-04:
     needs: changes
     if: needs.changes.outputs.common == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/build-image
-        with:
-          image: devcontainer-common
-          context: common
-          build-args: UBUNTU_VERSION=26.04
-          tags: |
-            type=raw,value=26.04
-            type=raw,value=latest
-          cache-from: type=gha,scope=common-26.04
-          cache-to: type=gha,mode=max,scope=common-26.04
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    with:
+      output: image
+      push: ${{ github.event_name != 'pull_request' }}
+      context: common
+      build-args: UBUNTU_VERSION=26.04
+      meta-images: ghcr.io/${{ github.repository_owner }}/devcontainer-common
+      meta-tags: |
+        type=raw,value=26.04
+        type=raw,value=latest
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
   # ispd27 单一镜像（合并 base 与 cuda），发布 latest 和 cuda 两个标签
   ispd27:
@@ -104,34 +106,38 @@ jobs:
     if: |
       always() && needs.changes.outputs.ispd27 == 'true' &&
       (needs.common-24-04.result == 'success' || needs.common-24-04.result == 'skipped')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/build-image
-        with:
-          image: devcontainer-ispd27
-          context: ispd27
-          tags: |
-            type=raw,value=latest
-            type=raw,value=cuda
-          cache-from: |
-            type=gha,scope=ispd27-base
-            type=gha,scope=ispd27
-          cache-to: type=gha,mode=max,scope=ispd27
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    with:
+      output: image
+      push: ${{ github.event_name != 'pull_request' }}
+      context: ispd27
+      meta-images: ghcr.io/${{ github.repository_owner }}/devcontainer-ispd27
+      meta-tags: |
+        type=raw,value=latest
+        type=raw,value=cuda
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
   ysyx:
     needs: [changes, common-26-04]
     if: |
       always() && needs.changes.outputs.ysyx == 'true' &&
       (needs.common-26-04.result == 'success' || needs.common-26-04.result == 'skipped')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/build-image
-        with:
-          image: devcontainer-ysyx
-          context: ysyx
-          target: ysyx
-          tags: |
-            type=ref,event=branch
-            type=ref,event=tag
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    with:
+      output: image
+      push: ${{ github.event_name != 'pull_request' }}
+      context: ysyx
+      target: ysyx
+      meta-images: ghcr.io/${{ github.repository_owner }}/devcontainer-ysyx
+      meta-tags: |
+        type=ref,event=branch
+        type=ref,event=tag
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}

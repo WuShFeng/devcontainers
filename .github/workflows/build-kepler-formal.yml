@@ -8,14 +8,12 @@ on:
     paths:
       - lib/kepler-formal/**
       - .github/workflows/build-kepler-formal.yml
-      - .github/actions/build-image/**
     tags: ['v*.*.*']
   pull_request:
     branches: [main]
     paths:
       - lib/kepler-formal/**
       - .github/workflows/build-kepler-formal.yml
-      - .github/actions/build-image/**
   workflow_dispatch:
 
 permissions:
@@ -29,11 +27,15 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/build-image
-        with:
-          image: devcontainer-kepler-formal
-          context: lib/kepler-formal
-          tags: type=raw,value=latest
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    with:
+      output: image
+      push: ${{ github.event_name != 'pull_request' }}
+      context: lib/kepler-formal
+      meta-images: ghcr.io/${{ github.repository_owner }}/devcontainer-kepler-formal
+      meta-tags: type=raw,value=latest
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
