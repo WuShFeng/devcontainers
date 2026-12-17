@@ -20,6 +20,13 @@ ENV PATH=/opt/oss-cad-suite/bin:$PATH
 COPY --from=ghcr.io/wushfeng/devcontainer-kepler-formal:latest /opt/kepler-formal /usr/local
 
 
+RUN wget -q -O /tmp/bazelisk.deb \
+        "https://github.com/bazelbuild/bazelisk/releases/latest/download/bazelisk-amd64.deb" && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends /tmp/bazelisk.deb && \
+    rm -f /tmp/bazelisk.deb && \
+    rm -rf /var/lib/apt/lists/*
+
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         libqt6gui6 clangd clang-format && \
