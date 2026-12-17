@@ -1,4 +1,5 @@
-FROM docker.io/library/ubuntu:26.04
+ARG UBUNTU_VERSION=26.04
+FROM docker.io/library/ubuntu:${UBUNTU_VERSION}
 
 ARG TZ=Asia/Shanghai
 ARG LANG=en_US.UTF-8

@@ -1,4 +1,4 @@
-FROM ghcr.io/wushfeng/devcontainer-common:latest AS ispd27-base
+FROM ghcr.io/wushfeng/devcontainer-common:24.04 AS ispd27-base
 
 ARG USERNAME=devuser
 
@@ -47,20 +47,6 @@ USER root
 
 ENV KEPLER_FORMAL_EXE=/usr/local/bin/kepler-formal
 ENV OPENROAD_EXE=/usr/local/bin/openroad
-
-
-FROM ispd27-base AS xpu
-
-ARG USERNAME=devuser
-
-RUN . /opt/miniconda3/etc/profile.d/conda.sh && \
-    conda activate base && \
-    pip3 install --no-cache-dir torch torchvision \
-        --index-url https://download.pytorch.org/whl/xpu && \
-    pip cache purge && \
-    conda clean -afy
-
-USER ${USERNAME}
 
 
 FROM ispd27-base AS cuda

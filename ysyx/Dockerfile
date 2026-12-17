@@ -1,6 +1,6 @@
 FROM docker.io/verilator/verilator:v5.048 AS verilator
 FROM docker.io/wushf/riscv-gnu-toolchain:2026.6.29 AS riscv-gnu-toolchain
-FROM ghcr.io/wushfeng/devcontainer-common:latest AS base
+FROM ghcr.io/wushfeng/devcontainer-common:26.04 AS base
 ENV PATH="/usr/lib/ccache:/opt/riscv/bin:${PATH}"
 RUN echo 'export PATH="$HOME/.local/bin:${PATH}"' > /etc/profile.d/local-bin.sh
 

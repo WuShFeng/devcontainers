@@ -11,6 +11,9 @@ inputs:
   target:
     description: 多阶段构建的 target
     default: ''
+  build-args:
+    description: 构建参数
+    default: ''
   tags:
     description: metadata-action 的 tag 规则
     required: true
@@ -52,6 +55,7 @@ runs:
       with:
         context: ${{ inputs.context }}
         target: ${{ inputs.target }}
+        build-args: ${{ inputs.build-args }}
         push: ${{ github.event_name != 'pull_request' }}
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
