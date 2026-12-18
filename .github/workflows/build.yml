@@ -100,7 +100,7 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-  # ispd27 单一镜像（合并 base 与 cuda），发布 latest 和 cuda 两个标签
+  # ispd27 产出两个镜像：cuda 为基础镜像，ci 基于 cuda 并内置 mihomo
   ispd27:
     needs: [changes, common-24-04]
     if: |
@@ -112,9 +112,25 @@ jobs:
       push: ${{ github.event_name != 'pull_request' }}
       context: ispd27
       meta-images: ghcr.io/${{ github.repository_owner }}/devcontainer-ispd27
-      meta-tags: |
-        type=raw,value=latest
-        type=raw,value=cuda
+      meta-tags: type=raw,value=cuda
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+  ispd27-ci:
+    needs: [changes, ispd27]
+    if: |
+      always() && needs.changes.outputs.ispd27 == 'true' &&
+      needs.ispd27.result == 'success'
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    with:
+      output: image
+      push: ${{ github.event_name != 'pull_request' }}
+      context: ispd27/ci
+      meta-images: ghcr.io/${{ github.repository_owner }}/devcontainer-ispd27
+      meta-tags: type=raw,value=ci
     secrets:
       registry-auths: |
         - registry: ghcr.io
