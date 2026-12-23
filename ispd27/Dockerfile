@@ -47,6 +47,40 @@ RUN . /opt/miniconda3/etc/profile.d/conda.sh && \
     pip cache purge && \
     conda clean -afy
 
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        libhwloc15 libzstd1 libtinfo6 clinfo \
+        ocl-icd-libopencl1 ocl-icd-opencl-dev opencl-headers opencl-clhpp-headers && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN wget -q -O /tmp/cuda-keyring.deb \
+        https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb && \
+    dpkg -i /tmp/cuda-keyring.deb && \
+    rm -f /tmp/cuda-keyring.deb && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+        cuda-compiler-12-9 cuda-cudart-dev-12-9 && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN wget -q -O /usr/share/keyrings/oneapi-archive-keyring.asc \
+        https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB && \
+    echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.asc] https://apt.repos.intel.com/oneapi all main" \
+        > /etc/apt/sources.list.d/oneAPI.list && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends intel-oneapi-runtime-opencl && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN wget -q -O /tmp/sycl_linux.tar.gz \
+        "https://github.com/intel/llvm/releases/download/v6.3.0/sycl_linux.tar.gz" && \
+    echo "1b06d89dd0e64caa578bbf2ae72f03b7178bc60cd914514b7733725bf0721d97  /tmp/sycl_linux.tar.gz" | sha256sum -c - && \
+    mkdir -p /opt/dpcpp && \
+    tar -xzf /tmp/sycl_linux.tar.gz -C /opt/dpcpp && \
+    rm -f /tmp/sycl_linux.tar.gz && \
+    printf 'libnvidia-opencl.so.1\n' > /etc/OpenCL/vendors/nvidia.icd
+
+ENV PATH=/opt/dpcpp/bin:/usr/local/cuda-12.9/bin:$PATH
+ENV LD_LIBRARY_PATH=/opt/dpcpp/lib
+
 ENV KEPLER_FORMAL_EXE=/usr/local/bin/kepler-formal
 ENV OPENROAD_EXE=/usr/local/bin/openroad
 
