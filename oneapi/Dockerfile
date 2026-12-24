@@ -16,6 +16,7 @@ RUN apt-get update && \
         clang \
         clangd \
         clang-format \
+        libarchive-dev \
         libc++-dev \
         libc++abi-dev \
         ninja-build \
