@@ -141,6 +141,7 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+  # oneapi 产出两个镜像：dev 为基础开发镜像，ci 基于 dev 并内置 mihomo
   oneapi:
     needs: [changes, common-26-04]
     if: |
@@ -152,7 +153,25 @@ jobs:
       push: ${{ github.event_name != 'pull_request' }}
       context: oneapi
       meta-images: ghcr.io/${{ github.repository_owner }}/devcontainer-oneapi
-      meta-tags: type=raw,value=latest
+      meta-tags: type=raw,value=dev
+    secrets:
+      registry-auths: |
+        - registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+  oneapi-ci:
+    needs: [changes, oneapi]
+    if: |
+      always() && needs.changes.outputs.oneapi == 'true' &&
+      needs.oneapi.result == 'success'
+    uses: docker/github-builder/.github/workflows/build.yml@v1
+    with:
+      output: image
+      push: ${{ github.event_name != 'pull_request' }}
+      context: oneapi/ci
+      meta-images: ghcr.io/${{ github.repository_owner }}/devcontainer-oneapi
+      meta-tags: type=raw,value=ci
     secrets:
       registry-auths: |
         - registry: ghcr.io
