@@ -104,37 +104,59 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-  # ispd27 产出两个镜像：cuda 为基础镜像，ci 基于 cuda 并内置 mihomo
-  ispd27:
+  # PR 不推送镜像，在同一台 runner 上验证当前分支的 base 和所有下游。
+  ispd27-pr:
     needs: [changes, common-24-04]
     if: |
-      always() && needs.changes.outputs.ispd27 == 'true' &&
+      always() && github.event_name == 'pull_request' && needs.changes.outputs.ispd27 == 'true' &&
+      (needs.common-24-04.result == 'success' || needs.common-24-04.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ISPD27 images locally
+        run: |
+          docker build -t ghcr.io/wushfeng/devcontainer-ispd27:base ispd27/base
+          status=0
+          for variant in ci cuda xpu amd; do
+            docker build "ispd27/$variant" || status=1
+          done
+          exit "$status"
+
+  # base 提供 CPU、Intel NPU 和 AMD NPU 运行时。四个下游镜像均直接继承 base。
+  ispd27-base:
+    needs: [changes, common-24-04]
+    if: |
+      always() && github.event_name != 'pull_request' && needs.changes.outputs.ispd27 == 'true' &&
       (needs.common-24-04.result == 'success' || needs.common-24-04.result == 'skipped')
     uses: docker/github-builder/.github/workflows/build.yml@v1
     with:
       output: image
-      push: ${{ github.event_name != 'pull_request' }}
-      context: ispd27
+      push: true
+      context: ispd27/base
       meta-images: ghcr.io/${{ github.repository_owner }}/devcontainer-ispd27
-      meta-tags: type=raw,value=cuda
+      meta-tags: type=raw,value=base
     secrets:
       registry-auths: |
         - registry: ghcr.io
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-  ispd27-ci:
-    needs: [changes, ispd27]
-    if: |
-      always() && needs.changes.outputs.ispd27 == 'true' &&
-      needs.ispd27.result == 'success'
+  ispd27-variants:
+    needs: ispd27-base
+    if: always() && needs.ispd27-base.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [cuda, xpu, amd, ci]
     uses: docker/github-builder/.github/workflows/build.yml@v1
     with:
       output: image
-      push: ${{ github.event_name != 'pull_request' }}
-      context: ispd27/ci
+      push: true
+      context: ispd27/${{ matrix.variant }}
       meta-images: ghcr.io/${{ github.repository_owner }}/devcontainer-ispd27
-      meta-tags: type=raw,value=ci
+      meta-tags: type=raw,value=${{ matrix.variant }}
     secrets:
       registry-auths: |
         - registry: ghcr.io
