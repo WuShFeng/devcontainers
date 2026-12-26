@@ -124,7 +124,7 @@ jobs:
           done
           exit "$status"
 
-  # base 提供 CPU、Intel NPU 和 AMD NPU 运行时。四个下游镜像均直接继承 base。
+  # base 提供 CPU 运行时，cuda、xpu、amd 和 ci 均直接继承 base。
   ispd27-base:
     needs: [changes, common-24-04]
     if: |

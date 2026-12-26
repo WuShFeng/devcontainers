@@ -1,7 +1,6 @@
 FROM ghcr.io/wushfeng/devcontainer-common:24.04
 
 ARG USERNAME=devuser
-ARG OPENVINO_VERSION=2026.5.1
 
 RUN mkdir -p /opt/miniconda3 && \
     wget -q https://repo.anaconda.com/miniconda/Miniconda3-py312_26.9.4-1-Linux-x86_64.sh \
@@ -51,11 +50,8 @@ RUN wget -q -O /usr/share/keyrings/oneapi-archive-keyring.asc \
         https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB && \
     echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.asc] https://apt.repos.intel.com/oneapi all main" \
         > /etc/apt/sources.list.d/oneAPI.list && \
-    echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.asc] https://apt.repos.intel.com/openvino ubuntu24 main" \
-        > /etc/apt/sources.list.d/openvino.list && \
     apt-get update && \
-    apt-get install -y --no-install-recommends intel-oneapi-runtime-opencl \
-        libopenvino-dev-${OPENVINO_VERSION} libopenvino-intel-npu-plugin-${OPENVINO_VERSION} && \
+    apt-get install -y --no-install-recommends intel-oneapi-runtime-opencl && \
     rm -rf /var/lib/apt/lists/*
 
 RUN wget -q -O /tmp/sycl_linux.tar.gz \
@@ -65,38 +61,8 @@ RUN wget -q -O /tmp/sycl_linux.tar.gz \
     tar -xzf /tmp/sycl_linux.tar.gz -C /opt/dpcpp && \
     rm -f /tmp/sycl_linux.tar.gz
 
-# Intel NPU：Level Zero 加载器、用户态驱动和驱动侧编译器。固件由宿主机提供。
-RUN mkdir -p /tmp/intel-npu && \
-    curl -fsSL --retry 3 -o /tmp/intel-npu/libze1.deb \
-        https://github.com/oneapi-src/level-zero/releases/download/v1.34.0/libze1_1.34.0%2Bu24.04_amd64.deb && \
-    echo '45210e4549cd965ad7b9f160eefe53cbcdba01af341bea7ac7ba0aedeeb613ba  /tmp/intel-npu/libze1.deb' | sha256sum -c - && \
-    curl -fsSL --retry 3 -o /tmp/intel-npu/driver.tar.gz \
-        https://github.com/intel/linux-npu-driver/releases/download/v1.39.1/linux-npu-driver-v1.39.1.20261119-44517102376-ubuntu2404.tar.gz && \
-    echo '884a461b152281f259cd6759a8ae17a77968712b939543607360ec562d4741fc  /tmp/intel-npu/driver.tar.gz' | sha256sum -c - && \
-    tar -xzf /tmp/intel-npu/driver.tar.gz -C /tmp/intel-npu --wildcards \
-        './intel-level-zero-npu_*.deb' './intel-driver-compiler-npu_*.deb' && \
-    apt-get update && \
-    apt-get install -y --no-install-recommends /tmp/intel-npu/*.deb && \
-    rm -rf /tmp/intel-npu /var/lib/apt/lists/*
-
-# AMD NPU：XRT 和 XDNA 用户态插件。仅提取插件文件，避免执行安装内核模块的 DKMS 脚本。
-RUN set -o pipefail && \
-    curl -fsSL --retry 3 -o /tmp/amd-npu.zip \
-        https://download.amd.com/opendownload/RyzenAI/1.9.0/RAI_1.9_Linux_NPU_XRT.zip && \
-    echo '074c981fad839ea4b7623337f63ed772e3469f5212d16c220b0f6f8b002b7877  /tmp/amd-npu.zip' | sha256sum -c - && \
-    /opt/miniconda3/bin/python -m zipfile -e /tmp/amd-npu.zip /tmp/amd-npu && \
-    apt-get update && \
-    apt-get install -y --no-install-recommends \
-        /tmp/amd-npu/*-base.deb /tmp/amd-npu/*-base-dev.deb /tmp/amd-npu/*-npu.deb && \
-    dpkg-deb --fsys-tarfile /tmp/amd-npu/*-amdxdna.deb | \
-        tar -x -C / ./opt/xilinx/xrt/lib ./opt/xilinx/xrt/include ./opt/xilinx/xrt/share/amdxdna/version.json && \
-    rm -rf /tmp/amd-npu /tmp/amd-npu.zip /var/lib/apt/lists/*
-
-ENV XILINX_XRT=/opt/xilinx/xrt
-ENV PATH=/opt/dpcpp/bin:${XILINX_XRT}/bin:$PATH \
-    LD_LIBRARY_PATH=/opt/dpcpp/lib:${XILINX_XRT}/lib \
-    CMAKE_PREFIX_PATH=${XILINX_XRT} \
-    PYTHONPATH=${XILINX_XRT}/python
+ENV PATH=/opt/dpcpp/bin:$PATH \
+    LD_LIBRARY_PATH=/opt/dpcpp/lib
 
 ENV KEPLER_FORMAL_EXE=/usr/local/bin/kepler-formal
 ENV OPENROAD_EXE=/usr/local/bin/openroad
