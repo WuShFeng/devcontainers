@@ -1,4 +1,4 @@
-FROM ghcr.io/wushfeng/devcontainer-ispd27:cuda
+FROM ghcr.io/wushfeng/devcontainer-ispd27:base
 
 ARG USERNAME=devuser
 
