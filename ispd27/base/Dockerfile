@@ -47,6 +47,7 @@ RUN apt-get update && \
         ocl-icd-libopencl1 ocl-icd-opencl-dev opencl-headers opencl-clhpp-headers && \
     rm -rf /var/lib/apt/lists/*
 
+# OpenVINO 的 CPU、Intel NPU 和跨设备调度插件由各镜像共用。
 RUN wget -q -O /usr/share/keyrings/oneapi-archive-keyring.asc \
         https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB && \
     echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.asc] https://apt.repos.intel.com/oneapi all main" \
@@ -55,7 +56,11 @@ RUN wget -q -O /usr/share/keyrings/oneapi-archive-keyring.asc \
         > /etc/apt/sources.list.d/openvino.list && \
     apt-get update && \
     apt-get install -y --no-install-recommends intel-oneapi-runtime-opencl \
-        libopenvino-dev-${OPENVINO_VERSION} libopenvino-intel-npu-plugin-${OPENVINO_VERSION} && \
+        libopenvino-dev-${OPENVINO_VERSION} \
+        libopenvino-intel-cpu-plugin-${OPENVINO_VERSION} \
+        libopenvino-intel-npu-plugin-${OPENVINO_VERSION} \
+        libopenvino-auto-plugin-${OPENVINO_VERSION} \
+        libopenvino-hetero-plugin-${OPENVINO_VERSION} && \
     rm -rf /var/lib/apt/lists/*
 
 RUN wget -q -O /tmp/sycl_linux.tar.gz \
@@ -80,6 +85,7 @@ RUN mkdir -p /tmp/intel-npu && \
     rm -rf /tmp/intel-npu /var/lib/apt/lists/*
 
 # AMD NPU：XRT 和 XDNA 用户态插件。仅提取插件文件，避免执行安装内核模块的 DKMS 脚本。
+# XDNA 直接使用 XRT；将 FPGA 的 OpenCL ICD 移出默认扫描目录，避免无 FPGA 时每次枚举都报错。
 RUN set -o pipefail && \
     curl -fsSL --retry 3 -o /tmp/amd-npu.zip \
         https://download.amd.com/opendownload/RyzenAI/1.9.0/RAI_1.9_Linux_NPU_XRT.zip && \
@@ -88,13 +94,16 @@ RUN set -o pipefail && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
         /tmp/amd-npu/*-base.deb /tmp/amd-npu/*-base-dev.deb /tmp/amd-npu/*-npu.deb && \
+    mv /etc/OpenCL/vendors/xilinx.icd /opt/xilinx/xrt/share/xilinx.icd && \
     dpkg-deb --fsys-tarfile /tmp/amd-npu/*-amdxdna.deb | \
         tar -x -C / ./opt/xilinx/xrt/lib ./opt/xilinx/xrt/include ./opt/xilinx/xrt/share/amdxdna/version.json && \
     rm -rf /tmp/amd-npu /tmp/amd-npu.zip /var/lib/apt/lists/*
 
+ENV OPENVINO_VERSION=${OPENVINO_VERSION}
 ENV XILINX_XRT=/opt/xilinx/xrt
+# WSL2 通过 /dev/dxg 访问 NPU，需要优先加载宿主机挂载的 Level Zero 驱动。
 ENV PATH=/opt/dpcpp/bin:${XILINX_XRT}/bin:$PATH \
-    LD_LIBRARY_PATH=/opt/dpcpp/lib:${XILINX_XRT}/lib \
+    LD_LIBRARY_PATH=/usr/lib/wsl/lib:/opt/dpcpp/lib:${XILINX_XRT}/lib \
     CMAKE_PREFIX_PATH=${XILINX_XRT} \
     PYTHONPATH=${XILINX_XRT}/python
 
