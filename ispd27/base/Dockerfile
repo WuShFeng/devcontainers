@@ -66,8 +66,8 @@ RUN wget -q -O /tmp/cuda-keyring.deb \
     rm -rf /var/lib/apt/lists/*
 
 RUN wget -q -O /tmp/sycl_linux.tar.gz \
-        "https://github.com/intel/llvm/releases/download/v6.3.0/sycl_linux.tar.gz" && \
-    echo "1b06d89dd0e64caa578bbf2ae72f03b7178bc60cd914514b7733725bf0721d97  /tmp/sycl_linux.tar.gz" | sha256sum -c - && \
+        "https://github.com/intel/llvm/releases/download/v7.2.1/sycl_linux.tar.gz" && \
+    echo "f4c577f54e07211237a9b271c7ab0fa9dcd1f355cfe201dbd1fea340d7932a43  /tmp/sycl_linux.tar.gz" | sha256sum -c - && \
     mkdir -p /opt/dpcpp && \
     tar -xzf /tmp/sycl_linux.tar.gz -C /opt/dpcpp && \
     rm -f /tmp/sycl_linux.tar.gz
