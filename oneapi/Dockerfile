@@ -72,8 +72,16 @@ RUN curl -fsSL \
     echo "deb [signed-by=/usr/share/keyrings/cuda-archive-keyring.asc] https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64/ /" \
         > /etc/apt/sources.list.d/cuda.list && \
     apt-get update && \
-    apt-get install -y --no-install-recommends cuda-nvcc-13-5 && \
+    apt-get install -y --no-install-recommends \
+        cuda-nvcc-13-5 cuda-cudart-dev-13-5 && \
     ln -sfn "$(ls -d /usr/local/cuda-[0-9]* | sort -V | tail -n1)" /usr/local/cuda && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
+
+# Ubuntu 26.04 的 ROCm 编译依赖。
+RUN sed -i 's/^Components: main$/Components: main universe/' \
+        /etc/apt/sources.list.d/ubuntu.sources && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends rocm-dev && \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
 
 RUN wget -q -O /tmp/miniconda.sh \
@@ -84,8 +92,11 @@ RUN wget -q -O /tmp/miniconda.sh \
     /opt/miniconda3/bin/conda clean -afy && \
     chown -R "${USERNAME}:${USERNAME}" /opt/miniconda3 /workspaces
 
+ENV CUDA_HOME=/usr/local/cuda \
+    ROCM_PATH=/usr \
+    HIP_PATH=/usr
 ENV PATH=/opt/miniconda3/bin:/opt/intel/oneapi/compiler/latest/bin:/usr/local/cuda/bin:${PATH} \
-    CUDA_HOME=/usr/local/cuda
+    LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/lib:${LD_LIBRARY_PATH}
 
 USER ${USERNAME}
 RUN /opt/miniconda3/bin/conda init --all

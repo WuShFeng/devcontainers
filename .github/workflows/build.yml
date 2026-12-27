@@ -1,7 +1,6 @@
 name: Build devcontainers
 
-# common 分为 Ubuntu 24.04 / 26.04 两个版本，是下游镜像的基础：
-# ispd27 使用 24.04，ysyx 与 oneapi 使用 26.04；只重建变化的镜像，common 变化时联动重建下游。
+# common 是下游镜像的基础，按 Ubuntu 版本分别构建。
 on:
   schedule:
     - cron: '0 9 * * 0'
@@ -124,7 +123,7 @@ jobs:
           done
           exit "$status"
 
-  # base 提供 CPU 运行时，cuda、xpu、amd 和 ci 均直接继承 base。
+  # base 提供通用编译依赖和 CPU/XPU 基础运行时，cuda、xpu、amd 和 ci 均直接继承 base。
   ispd27-base:
     needs: [changes, common-24-04]
     if: |
