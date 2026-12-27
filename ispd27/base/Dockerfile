@@ -54,7 +54,7 @@ RUN wget -q -O /usr/share/keyrings/oneapi-archive-keyring.asc \
     apt-get install -y --no-install-recommends intel-oneapi-runtime-opencl && \
     rm -rf /var/lib/apt/lists/*
 
-# CUDA/HIP 编译依赖，运行时由 GPU 子镜像提供。
+# CUDA 编译依赖，运行时由 CUDA 子镜像提供。
 RUN wget -q -O /tmp/cuda-keyring.deb \
         https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb && \
     dpkg -i /tmp/cuda-keyring.deb && \
@@ -63,14 +63,6 @@ RUN wget -q -O /tmp/cuda-keyring.deb \
     apt-get install -y --no-install-recommends \
         cuda-nvcc-13-5 cuda-cudart-dev-13-5 && \
     ln -sfn /usr/local/cuda-13.5 /usr/local/cuda && \
-    rm -rf /var/lib/apt/lists/*
-
-RUN wget -q -O /usr/share/keyrings/rocm.asc https://repo.radeon.com/rocm/rocm.gpg.key && \
-    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/rocm.asc] https://repo.radeon.com/rocm/apt/6.4.4 noble main" \
-        > /etc/apt/sources.list.d/rocm.list && \
-    printf 'Package: *\\nPin: release o=repo.radeon.com\\nPin-Priority: 600\\n' > /etc/apt/preferences.d/rocm && \
-    apt-get update && \
-    apt-get install -y --no-install-recommends rocm-hip-runtime-dev && \
     rm -rf /var/lib/apt/lists/*
 
 RUN wget -q -O /tmp/sycl_linux.tar.gz \
@@ -82,10 +74,9 @@ RUN wget -q -O /tmp/sycl_linux.tar.gz \
 
 ENV PATH=/opt/dpcpp/bin:$PATH \
     LD_LIBRARY_PATH=/opt/dpcpp/lib \
-    CUDA_HOME=/usr/local/cuda \
-    ROCM_PATH=/opt/rocm
-ENV PATH=${CUDA_HOME}/bin:${ROCM_PATH}/bin:$PATH \
-    LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:${CUDA_HOME}/lib64:${ROCM_PATH}/lib
+    CUDA_HOME=/usr/local/cuda
+ENV PATH=${CUDA_HOME}/bin:$PATH \
+    LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:${CUDA_HOME}/lib64
 
 ENV KEPLER_FORMAL_EXE=/usr/local/bin/kepler-formal
 ENV OPENROAD_EXE=/usr/local/bin/openroad

@@ -118,12 +118,12 @@ jobs:
         run: |
           docker build -t ghcr.io/wushfeng/devcontainer-ispd27:base ispd27/base
           status=0
-          for variant in ci cuda xpu amd; do
+          for variant in ci cuda xpu; do
             docker build "ispd27/$variant" || status=1
           done
           exit "$status"
 
-  # base 提供通用编译依赖和 CPU/XPU 基础运行时，cuda、xpu、amd 和 ci 均直接继承 base。
+  # base 提供通用编译依赖和 CPU/XPU 基础运行时，cuda、xpu 和 ci 均直接继承 base。
   ispd27-base:
     needs: [changes, common-24-04]
     if: |
@@ -148,7 +148,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [cuda, xpu, amd, ci]
+        variant: [cuda, xpu, ci]
     uses: docker/github-builder/.github/workflows/build.yml@v1
     with:
       output: image

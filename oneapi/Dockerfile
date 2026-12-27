@@ -77,13 +77,6 @@ RUN curl -fsSL \
     ln -sfn "$(ls -d /usr/local/cuda-[0-9]* | sort -V | tail -n1)" /usr/local/cuda && \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
 
-# Ubuntu 26.04 的 ROCm 编译依赖。
-RUN sed -i 's/^Components: main$/Components: main universe/' \
-        /etc/apt/sources.list.d/ubuntu.sources && \
-    apt-get update && \
-    apt-get install -y --no-install-recommends rocm-dev && \
-    rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
-
 RUN wget -q -O /tmp/miniconda.sh \
         "https://repo.anaconda.com/miniconda/Miniconda3-${MINICONDA_VERSION}-Linux-x86_64.sh" && \
     echo "${MINICONDA_SHA256}  /tmp/miniconda.sh" | sha256sum -c - && \
@@ -92,9 +85,7 @@ RUN wget -q -O /tmp/miniconda.sh \
     /opt/miniconda3/bin/conda clean -afy && \
     chown -R "${USERNAME}:${USERNAME}" /opt/miniconda3 /workspaces
 
-ENV CUDA_HOME=/usr/local/cuda \
-    ROCM_PATH=/usr \
-    HIP_PATH=/usr
+ENV CUDA_HOME=/usr/local/cuda
 ENV PATH=/opt/miniconda3/bin:/opt/intel/oneapi/compiler/latest/bin:/usr/local/cuda/bin:${PATH} \
     LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/lib:${LD_LIBRARY_PATH}
 
