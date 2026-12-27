@@ -2,6 +2,8 @@ FROM ghcr.io/wushfeng/devcontainer-common:26.04
 
 ARG USERNAME=devuser
 ARG ONETBB_SOURCE_VERSION=v2023.3.0
+ARG DPCPP_VERSION=v7.2.1
+ARG DPCPP_SHA256=f4c577f54e07211237a9b271c7ab0fa9dcd1f355cfe201dbd1fea340d7932a43
 ARG MINICONDA_VERSION=py312_26.10.0-0
 ARG MINICONDA_SHA256=51e619f0facac44e9c51a5dff6c93d28724addbddf45564a02868af93fe33a67
 
@@ -17,8 +19,11 @@ RUN apt-get update && \
         clangd \
         clang-format \
         libarchive-dev \
+        libhwloc15 \
         libc++-dev \
         libc++abi-dev \
+        libtinfo6 \
+        libzstd1 \
         ninja-build \
         pkg-config \
         pybind11-dev \
@@ -40,9 +45,15 @@ RUN wget -q -O /usr/share/keyrings/oneapi-archive-keyring.asc \
     apt-get update && \
     apt-get install -y --no-install-recommends \
         intel-oneapi-tbb-devel=2023.3.0-376 \
-        intel-oneapi-compiler-dpcpp-cpp \
-        intel-oneapi-runtime-libs && \
+        intel-oneapi-runtime-opencl && \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
+
+RUN wget -q -O /tmp/sycl_linux.tar.gz \
+        "https://github.com/intel/llvm/releases/download/${DPCPP_VERSION}/sycl_linux.tar.gz" && \
+    echo "${DPCPP_SHA256}  /tmp/sycl_linux.tar.gz" | sha256sum -c - && \
+    mkdir -p /opt/dpcpp && \
+    tar -xzf /tmp/sycl_linux.tar.gz -C /opt/dpcpp && \
+    rm -f /tmp/sycl_linux.tar.gz
 
 RUN curl -fsSL \
         "https://github.com/oneapi-src/oneTBB/archive/refs/tags/${ONETBB_SOURCE_VERSION}.tar.gz" \
@@ -86,8 +97,8 @@ RUN wget -q -O /tmp/miniconda.sh \
     chown -R "${USERNAME}:${USERNAME}" /opt/miniconda3 /workspaces
 
 ENV CUDA_HOME=/usr/local/cuda
-ENV PATH=/opt/miniconda3/bin:/opt/intel/oneapi/compiler/latest/bin:/usr/local/cuda/bin:${PATH} \
-    LD_LIBRARY_PATH=/usr/local/cuda/lib64:/usr/lib:${LD_LIBRARY_PATH}
+ENV PATH=/opt/miniconda3/bin:/opt/dpcpp/bin:/usr/local/cuda/bin:${PATH} \
+    LD_LIBRARY_PATH=/opt/dpcpp/lib:/usr/local/cuda/lib64:/usr/lib
 
 USER ${USERNAME}
 RUN /opt/miniconda3/bin/conda init --all
