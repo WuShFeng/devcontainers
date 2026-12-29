@@ -1,4 +1,4 @@
-FROM ghcr.io/wushfeng/devcontainer-common:24.04
+FROM ghcr.io/wushfeng/devcontainer-common:26.04
 
 ARG USERNAME=devuser
 
@@ -56,7 +56,7 @@ RUN wget -q -O /usr/share/keyrings/oneapi-archive-keyring.asc \
 
 # CUDA 编译依赖，运行时由 CUDA 子镜像提供。
 RUN wget -q -O /tmp/cuda-keyring.deb \
-        https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb && \
+        https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64/cuda-keyring_1.1-1_all.deb && \
     dpkg -i /tmp/cuda-keyring.deb && \
     rm -f /tmp/cuda-keyring.deb && \
     apt-get update && \

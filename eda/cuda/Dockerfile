@@ -1,11 +1,11 @@
-FROM ghcr.io/wushfeng/devcontainer-ispd27:base
+FROM ghcr.io/wushfeng/devcontainer-eda:base
 
 ARG USERNAME=devuser
 
 USER root
 
 RUN wget -q -O /tmp/cuda-keyring.deb \
-        https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb && \
+        https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64/cuda-keyring_1.1-1_all.deb && \
     dpkg -i /tmp/cuda-keyring.deb && \
     rm -f /tmp/cuda-keyring.deb && \
     apt-get update && \

@@ -1,4 +1,4 @@
-FROM ghcr.io/wushfeng/devcontainer-oneapi:dev
+FROM ghcr.io/wushfeng/devcontainer-eda:base
 
 ARG USERNAME=devuser
 
