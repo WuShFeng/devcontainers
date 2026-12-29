@@ -1,4 +1,4 @@
-FROM ghcr.io/wushfeng/devcontainer-ispd27:base
+FROM ghcr.io/wushfeng/devcontainer-eda:base
 
 ARG USERNAME=devuser
 
