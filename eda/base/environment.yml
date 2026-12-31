@@ -1,0 +1,8 @@
+name: base
+channels:
+  - conda-forge
+  - main
+  - nodefaults
+dependencies:
+  - main::python=3.12
+  - conda-forge::tbb-devel
