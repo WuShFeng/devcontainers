@@ -6,13 +6,15 @@ RUN mkdir -p /opt/miniconda3 && \
     wget -q https://repo.anaconda.com/miniconda/Miniconda3-py312_26.9.4-1-Linux-x86_64.sh \
         -O /opt/miniconda3/miniconda.sh && \
     bash /opt/miniconda3/miniconda.sh -b -u -p /opt/miniconda3 && \
-    rm -f /opt/miniconda3/miniconda.sh && \
-    . /opt/miniconda3/etc/profile.d/conda.sh && \
-    conda activate base && \
-    CONDA_PLUGINS_AUTO_ACCEPT_TOS=true conda install -y -c conda-forge tbb-devel && \
-    conda clean -afy
+    rm -f /opt/miniconda3/miniconda.sh
 
 ENV PATH=/opt/miniconda3/bin:$PATH
+
+COPY environment.yml /tmp/environment.yml
+RUN . /opt/miniconda3/etc/profile.d/conda.sh && \
+    CONDA_PLUGINS_AUTO_ACCEPT_TOS=true conda env update --name base --file /tmp/environment.yml && \
+    conda clean -afy && \
+    rm -f /tmp/environment.yml
 
 COPY --from=ghcr.io/wushfeng/devcontainer-oss-cad-suite:20260929 /opt/oss-cad-suite /opt/oss-cad-suite
 ENV PATH=/opt/oss-cad-suite/bin:$PATH
@@ -80,6 +82,11 @@ ENV PATH=${CUDA_HOME}/bin:$PATH \
 
 ENV KEPLER_FORMAL_EXE=/usr/local/bin/kepler-formal
 ENV OPENROAD_EXE=/usr/local/bin/openroad
+
+# Shell config (shared)
+COPY .bashrc /etc/skel/.bashrc
+RUN cp /etc/skel/.bashrc /home/${USERNAME}/.bashrc && \
+    chown ${USERNAME}:${USERNAME} /home/${USERNAME}/.bashrc
 
 USER ${USERNAME}
 RUN /opt/miniconda3/bin/conda init --all

@@ -1,4 +1,3 @@
-FROM docker.io/verilator/verilator:v5.048 AS verilator
 FROM docker.io/wushf/riscv-gnu-toolchain:2026.6.29 AS riscv-gnu-toolchain
 FROM ghcr.io/wushfeng/devcontainer-common:26.04 AS base
 ENV PATH="/usr/lib/ccache:/opt/riscv/bin:${PATH}"
@@ -9,7 +8,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libfl2 \
         libsdl2-image-dev libsdl2-ttf-dev libsdl2-dev libncurses-dev libreadline-dev\
-        clang clangd yosys openjdk-21-jdk-headless bash-completion xxd device-tree-compiler\
+        clang clangd yosys openjdk-25-jdk-headless bash-completion xxd device-tree-compiler\
         gtkwave libunwind-dev liblzma-dev unzip gdb iverilog \
         bison flex scons\
     && rm -rf /var/lib/apt/lists/*
@@ -28,31 +27,35 @@ RUN update-ccache-symlinks && \
         done; \
     done
 
-# verilator
-COPY --from=verilator /usr/local/bin /usr/local/bin
-COPY --from=verilator /usr/local/share/verilator /usr/local/share/verilator
-
 # Mill (Scala build tool)
-RUN curl -L https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.1.7/mill-dist-1.1.7-mill.sh \
+RUN curl -L https://repo1.maven.org/maven2/com/lihaoyi/mill-dist/1.4.2/mill-dist-1.4.2-mill.sh \
         -o /usr/local/bin/mill && \
         chmod a+x /usr/local/bin/mill
 
-# pyenv (system-wide)
-RUN git clone --depth 1 https://github.com/pyenv/pyenv.git /usr/local/pyenv
-ENV PYENV_ROOT=/usr/local/pyenv
-ENV PATH="${PYENV_ROOT}/bin:${PATH}"
+# Miniconda (system-wide)
+RUN mkdir -p /opt/miniconda3 && \
+    wget -q https://repo.anaconda.com/miniconda/Miniconda3-py312_26.9.4-1-Linux-x86_64.sh \
+        -O /opt/miniconda3/miniconda.sh && \
+    bash /opt/miniconda3/miniconda.sh -b -u -p /opt/miniconda3 && \
+    rm -f /opt/miniconda3/miniconda.sh
+ENV PATH=/opt/miniconda3/bin:$PATH
 
-# nvm (system-wide)
-ENV NVM_DIR=/usr/local/nvm
-RUN mkdir -p ${NVM_DIR} \
-    && curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.5/install.sh | bash \
-    && chown -R devuser:devuser ${NVM_DIR}
+COPY environment.yml /tmp/environment.yml
+RUN . /opt/miniconda3/etc/profile.d/conda.sh && \
+    CONDA_PLUGINS_AUTO_ACCEPT_TOS=true conda env update --name base --file /tmp/environment.yml && \
+    conda clean -afy && \
+    rm -f /tmp/environment.yml
+
+ARG USERNAME=devuser
 
 # Shell config (shared)
 COPY .bashrc /etc/skel/.bashrc
+RUN cp /etc/skel/.bashrc /home/${USERNAME}/.bashrc && \
+    chown ${USERNAME}:${USERNAME} /home/${USERNAME}/.bashrc
 
 # Target: ysyx
 FROM base AS ysyx
 
 ARG USERNAME=devuser
 USER ${USERNAME}
+RUN /opt/miniconda3/bin/conda init --all
